@@ -1,0 +1,23 @@
+{
+	"format_on_save": "on",
+	"formatter": [{"language_server": {"name": "oxfmt"}}],
+	"prettier": {
+		"allowed": false
+	},
+	"lsp": {
+		"tailwindcss-language-server": {
+			"settings": {
+				"classFunctions": ["tw", "tw.map", "tw.prefixed"],
+				"classAttributes": ["class", "class:list"]
+			}
+		},
+		"oxlint": {
+			"enable_lsp_tasks": false
+		}
+	},
+	"languages": {
+		"CSS": {
+			"language_servers": ["tailwindcss-intellisense-css", "!vscode-css-language-server"]
+		}
+	}
+}

@@ -1,0 +1,31 @@
+name: Publish to npm
+
+on:
+  push:
+    tags: ["v*"]
+
+# Needs repo secret NPM_TOKEN (granular, stage-only). Approve the staged
+# version on npmjs.com (Staged Packages tab) or via `npm stage approve <id>`.
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      # Runs `prepare`, which builds dist
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      # Stage-only tokens can't publish directly; staging needs npm >= 11.15
+      - run: npm install -g npm@latest
+      - run: npm stage publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

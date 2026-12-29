@@ -1,0 +1,40 @@
+name: Deploy docs
+
+on:
+  push:
+    tags: ["v*"]
+
+# Auth via Vercel OIDC policy "github-juvofy-base-deploy" (no stored token).
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  VERCEL_PROJECT_ID: prj_ZCLjFjwNniNOX9FmIiBDfcrL1RoS
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Docs site in docs/dist, Storybook in docs/dist/storybook
+      - run: pnpm docs:build
+      # Exports VERCEL_TOKEN (10 min) and VERCEL_ORG_ID for later steps
+      - uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: team_lTpgD2leOauD1IeICeGQItJb
+      # framework:null stops Vercel from re-running the project's Storybook build on prebuilt files
+      - run: echo '{"framework":null}' > docs/dist/vercel.json
+      - run: pnpm dlx vercel@latest deploy docs/dist --yes --prod

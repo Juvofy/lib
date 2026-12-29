@@ -1,0 +1,23 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"ignorePatterns": ["docs/daisyui/**", "docs/src/generated/**", "docs/dist/**", ".claude/**"],
+	"rules": {
+		"unicorn/prefer-string-slice": "error",
+		"no-sparse-arrays": "off",
+		"eqeqeq": "error",
+		"no-var": "error",
+		"no-useless-call": "error",
+		"no-console": "error",
+		"unicorn/catch-error-name": "error",
+		"typescript/prefer-for-of": "error",
+		"typescript/array-type": "error",
+		"guard-for-in": "error",
+		"grouped-accessor-pairs": "error",
+		"curly": "error",
+		"prefer-template": "error",
+		"prefer-spread": "error",
+		"unicorn/no-zero-fractions": "error",
+		"typescript/no-explicit-any": "error",
+		"typescript/prefer-includes": "error"
+	}
+}

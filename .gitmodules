@@ -1,0 +1,4 @@
+[submodule "docs/daisyui"]
+	path = docs/daisyui
+	url = https://github.com/saadeghi/daisyui
+	shallow = true
