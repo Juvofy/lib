@@ -5,7 +5,8 @@
 		"types": ["vite/client"],
 		"resolveJsonModule": true,
 		"paths": {
-			"@juvofy/lib/*": ["../src/*"]
+			"@juvofy/lib/*": ["../src/*"],
+			"@juvofy/lib/components/controls/emoji/*.json": ["../src/components/controls/emoji/*.data"]
 		}
 	},
 	"include": ["src/**/*.ts", "src/**/*.svelte", "vite.config.ts", "../src/vite-env.d.ts"],

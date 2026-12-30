@@ -18,3 +18,10 @@ declare module "*?shiki" {
 declare module "*&shiki" {
 	export {default} from "?shiki";
 }
+
+declare module "@juvofy/lib/components/controls/emoji/*.json" {
+	import type {EmojiData} from "@juvofy/lib/components/controls/emoji/index";
+
+	const data: EmojiData;
+	export default data;
+}

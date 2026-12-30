@@ -31,6 +31,7 @@ export const componentPages = {
 	MenuItem: "menu",
 	JoinItem: "join",
 	Combobox: null,
+	EmojiPicker: null,
 	FileTree: null,
 	ContextMenu: null,
 	ContextMenuOption: null,
@@ -44,6 +45,8 @@ export const componentPages = {
 /** Descriptions of the Juvofy-only components (daisyUI pages bring their own). */
 export const extraDescriptions = {
 	Combobox: "Searchable select: a text input with a filtered dropdown of options.",
+	EmojiPicker:
+		"Button that opens a searchable emoji picker (emoji-picker-element) in a popover, styled by the daisyUI theme.",
 	FileTree: "Collapsible tree of folders and files with file-type icons, built on daisyUI menu.",
 	ContextMenu: "Right-click menu with nested submenus, positioned inside the viewport.",
 	ContextMenuOption: "A single option (or submenu opener) of a ContextMenu.",

@@ -24,6 +24,8 @@
 		/* Vite */
 		"paths": {
 			"@juvofy/lib/*": ["./src/*"],
+			// Unresolvable on purpose: the emoji JSON gets its type from `declare module` in vite-env.d.ts.
+			"@juvofy/lib/components/controls/emoji/*.json": ["./src/components/controls/emoji/*.data"],
 			"path": ["./node_modules/path-browserify"]
 		}
 	},

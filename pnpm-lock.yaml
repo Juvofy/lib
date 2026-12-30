@@ -203,12 +203,9 @@ importers:
       common-tags:
         specifier: ^1.8.2
         version: 1.8.2
-      emoji-picker:
-        specifier: ^0.0.7
-        version: 0.0.7
-      emoji-picker-element-data:
-        specifier: ^1.9.0
-        version: 1.9.0
+      emoji-picker-element:
+        specifier: ^1.30.2
+        version: 1.30.2
       shiki:
         specifier: ^4.8.2
         version: 4.8.2
@@ -1528,11 +1525,8 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
-  emoji-picker-element-data@1.9.0:
-    resolution: {integrity: sha512-Ak1z+4cCnaQWzsO/LyYcT5Xvylu/gpS2qoIZM1sTrdpFHKlLABJyEEkBXUNnWgB/YO8XZigQUJYWCjb61Kdxgg==}
-
-  emoji-picker@0.0.7:
-    resolution: {integrity: sha512-qs3lIgX+tpftwX5wDHR3/TrLnPOCr8IHpdSgPsBCvUBieJCO4M6Yv5cQkz1zFQCBAAZtRtL0L33+EFzYi5yc6g==}
+  emoji-picker-element@1.30.2:
+    resolution: {integrity: sha512-NbFJJOV/wQW57PO1FlaucPL6jtNXbJ97qP5j8nLMFFUoMyZgNmDW778oLg0xo3ufc30GhzmCtGYkkPZdy03xWA==}
 
   enhanced-resolve@5.27.3:
     resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
@@ -3039,9 +3033,7 @@ snapshots:
 
   dom-accessibility-api@0.6.3: {}
 
-  emoji-picker-element-data@1.9.0: {}
-
-  emoji-picker@0.0.7: {}
+  emoji-picker-element@1.30.2: {}
 
   enhanced-resolve@5.27.3:
     dependencies:

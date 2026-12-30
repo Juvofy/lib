@@ -34,6 +34,7 @@ export default defineConfig({
 	ignorePatterns: [
 		"pnpm-lock.yaml",
 		"src/stories/utils/*.generated.mdx",
+		"src/components/controls/emoji/*.json",
 		"docs/daisyui/**",
 		"docs/src/generated/**",
 		"docs/dist/**",

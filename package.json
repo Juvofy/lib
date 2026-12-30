@@ -16,6 +16,7 @@
 			"import": "./dist/main.js",
 			"svelte": "./dist/main.js"
 		},
+		"./components/controls/emoji/*.json": "./dist/components/controls/emoji/*.json",
 		"./components/*": {
 			"types": "./dist/components/*.svelte.d.ts",
 			"import": "./dist/components/*.svelte",
@@ -53,6 +54,7 @@
 		"docs:preview": "vite preview --config docs/vite.config.ts",
 		"docs:update-daisyui": "git submodule update --init --remote --depth 1 docs/daisyui && npm run docs:generate",
 		"docs:utils": "node scripts/generate-utils-docs.ts",
+		"emoji:generate": "node scripts/generate-emoji-data.ts",
 		"format": "oxfmt",
 		"prepare": "svelte-package -i src",
 		"preview": "vite preview --outDir storybook-static",
@@ -64,8 +66,7 @@
 		"@thednp/domparser": "^0.2.1",
 		"cally": "^0.9.2",
 		"common-tags": "^1.8.2",
-		"emoji-picker": "^0.0.7",
-		"emoji-picker-element-data": "^1.9.0",
+		"emoji-picker-element": "^1.30.2",
 		"shiki": "^4.8.2",
 		"svelte": "^5.63.0"
 	},
