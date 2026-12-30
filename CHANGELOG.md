@@ -4,6 +4,17 @@ All notable changes to Juvofy Lib are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0] - 2026-12-30
+
+### Added
+
+- `EmojiPicker`: a button that opens a searchable emoji picker (`emoji-picker-element`) in a popover, styled by the daisyUI theme. It binds the chosen emoji to `value`, follows the app locale and ships emoji data for over 100 languages, loaded on demand. The data is also exported as `@juvofy/lib/components/controls/emoji/*.json`.
+
+### Changed
+
+- Replaced the `emoji-picker` and `emoji-picker-element-data` dependencies with `emoji-picker-element`.
+- npm releases are published with trusted publishing (OIDC) instead of a token.
+
 ## [0.0.1] - 2026-12-30
 
 ### Added
@@ -28,5 +39,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Initial release.
 
+[0.1.0]: https://github.com/Juvofy/lib/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/Juvofy/lib/compare/v0.0.0...v0.0.1
 [0.0.0]: https://github.com/Juvofy/lib/releases/tag/v0.0.0
