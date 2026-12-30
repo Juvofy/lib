@@ -9,26 +9,65 @@ const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const utilsDir = join(rootDir, "src/utils");
 const outDir = join(rootDir, "src/stories/utils");
 
-function jsDocOf(node) {
+interface JsDocTagInfo {
+	name: string;
+	param: string | undefined;
+	text: string;
+}
+
+interface JsDocInfo {
+	description: string | undefined;
+	tags: JsDocTagInfo[];
+}
+
+type WithBody = ts.Node & {readonly body?: ts.Node | undefined};
+
+interface StaticMember {
+	name: string;
+	statement: ts.ExpressionStatement;
+	rhs: WithBody;
+}
+
+type DeclEntry = (
+	| {kind: "function"; declNodes: [ts.FunctionDeclaration, ...ts.FunctionDeclaration[]]}
+	| {kind: "class"; declNodes: [ts.ClassDeclaration]}
+	| {kind: "type"; declNodes: [ts.TypeAliasDeclaration]}
+	| {kind: "interface"; declNodes: [ts.InterfaceDeclaration]}
+) & {staticMembers?: StaticMember[]};
+
+interface Entity {
+	name: string;
+	aliases: string[];
+	entry: DeclEntry;
+}
+
+interface ParsedFile {
+	fileName: string;
+	source: ts.SourceFile;
+	entities: Entity[];
+	namespacesByName: Map<string, ts.ModuleDeclaration>;
+}
+
+function jsDocOf(node: ts.Node): JsDocInfo | undefined {
 	const jsDocs = ts.getJSDocCommentsAndTags(node).filter(ts.isJSDoc);
-	if (jsDocs.length === 0) {
+	const doc = jsDocs.at(-1);
+	if (!doc) {
 		return undefined;
 	}
-	const doc = jsDocs.at(-1);
 	const description = doc.comment ? ts.getTextOfJSDocComment(doc.comment) : undefined;
 	const tags = (doc.tags ?? []).map(tag => ({
 		name: tag.tagName.text,
 		param: ts.isJSDocParameterTag(tag) && ts.isIdentifier(tag.name) ? tag.name.text : undefined,
-		text: tag.comment ? ts.getTextOfJSDocComment(tag.comment) : "",
+		text: ts.getTextOfJSDocComment(tag.comment) ?? "",
 	}));
 	return {description, tags};
 }
 
-function hasModifier(node, kind) {
+function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
 	return !!ts.canHaveModifiers(node) && !!ts.getModifiers(node)?.some(m => m.kind === kind);
 }
 
-function isPrivate(node) {
+function isPrivate(node: ts.ClassElement): boolean {
 	return (
 		hasModifier(node, ts.SyntaxKind.PrivateKeyword) ||
 		hasModifier(node, ts.SyntaxKind.ProtectedKeyword) ||
@@ -37,7 +76,7 @@ function isPrivate(node) {
 }
 
 /** Slices the signature (everything up to the body/semicolon), skipping leading JSDoc. */
-function signatureText(source, node) {
+function signatureText(source: ts.SourceFile, node: WithBody): string {
 	const start = node.getStart(source);
 	const body = node.body;
 	const end = body ? body.getStart(source) : node.getEnd();
@@ -50,16 +89,19 @@ function signatureText(source, node) {
 }
 
 /** Turns JSDoc `{@link Name}` / `{@link Name Text}` into a `Utils/Name` doc-page link, or inline code if there's no matching page. */
-function renderLinks(text, knownNames) {
-	return text.replace(/\{@link\s+([^}\s|]+)(?:[\s|]+([^}]+))?\}/gu, (_, name, label) => {
-		const display = (label ?? name).trim();
-		return knownNames.has(name)
-			? `[${display}](?path=/docs/utils-${name.toLowerCase()}--docs)`
-			: `\`${display}\``;
-	});
+function renderLinks(text: string, knownNames: ReadonlySet<string>): string {
+	return text.replace(
+		/\{@link\s+([^}\s|]+)(?:[\s|]+([^}]+))?\}/gu,
+		(_, name: string, label: string | undefined) => {
+			const display = (label ?? name).trim();
+			return knownNames.has(name)
+				? `[${display}](?path=/docs/utils-${name.toLowerCase()}--docs)`
+				: `\`${display}\``;
+		},
+	);
 }
 
-function renderJsDoc(jsdoc, knownNames) {
+function renderJsDoc(jsdoc: JsDocInfo | undefined, knownNames: ReadonlySet<string>): string {
 	if (!jsdoc) {
 		return "";
 	}
@@ -82,11 +124,11 @@ function renderJsDoc(jsdoc, knownNames) {
 	return md;
 }
 
-function renderSignatureBlock(signatures) {
+function renderSignatureBlock(signatures: string[]): string {
 	return `\`\`\`ts\n${signatures.join("\n")}\n\`\`\`\n\n`;
 }
 
-function parseFile(fileName) {
+function parseFile(fileName: string): ParsedFile {
 	const filePath = join(utilsDir, fileName);
 	const sourceText = readFileSync(filePath, "utf-8");
 	const source = ts.createSourceFile(
@@ -97,19 +139,21 @@ function parseFile(fileName) {
 		ts.ScriptKind.TS,
 	);
 
-	/** @type {Map<string, {kind: string, node: ts.Node, declNodes: ts.Node[]}>} */
-	const declByName = new Map();
-	const namespacesByName = new Map();
-	const exportedNames = new Map();
-	const aliasesByLocalName = new Map();
-	let defaultExportName;
+	const declByName = new Map<string, DeclEntry>();
+	const namespacesByName = new Map<string, ts.ModuleDeclaration>();
+	const exportedNames = new Map<string, string>();
+	const aliasesByLocalName = new Map<string, string[]>();
+	let defaultExportName: string | undefined;
 
 	for (const statement of source.statements) {
 		if (ts.isFunctionDeclaration(statement) && statement.name) {
 			const name = statement.name.text;
-			const entry = declByName.get(name) ?? {kind: "function", declNodes: []};
-			entry.declNodes.push(statement);
-			declByName.set(name, entry);
+			const entry = declByName.get(name);
+			if (entry?.kind === "function") {
+				entry.declNodes.push(statement);
+			} else {
+				declByName.set(name, {kind: "function", declNodes: [statement]});
+			}
 			if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
 				exportedNames.set(name, name);
 			}
@@ -177,7 +221,7 @@ function parseFile(fileName) {
 		}
 	}
 
-	const entities = [];
+	const entities: Entity[] = [];
 	for (const [localName, exportedName] of exportedNames) {
 		const entry = declByName.get(localName);
 		if (!entry) {
@@ -195,7 +239,10 @@ function parseFile(fileName) {
 	return {fileName, source, entities, namespacesByName};
 }
 
-function renderFile({fileName, source, entities, namespacesByName}, knownNames) {
+function renderFile(
+	{fileName, source, entities, namespacesByName}: ParsedFile,
+	knownNames: ReadonlySet<string>,
+): string | undefined {
 	let md = `# \`${fileName}\`\n\n`;
 
 	for (const {name, aliases, entry} of entities) {
@@ -278,7 +325,7 @@ for (const existing of readdirSync(outDir)) {
 const files = readdirSync(utilsDir).filter(f => f.endsWith(".ts"));
 const parsedFiles = files.map(parseFile).filter(f => f.entities.length > 0);
 const knownNames = new Set(parsedFiles.flatMap(f => f.entities.map(e => e.name)));
-const generated = [];
+const generated: string[] = [];
 
 for (const parsed of parsedFiles) {
 	const md = renderFile(parsed, knownNames);

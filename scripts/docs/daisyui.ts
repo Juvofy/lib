@@ -3,9 +3,79 @@
 import {existsSync, readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
 import {parse as parseYaml} from "yaml";
-import {slugify} from "./markdown.mjs";
+import {slugify} from "./markdown.ts";
 
-export function daisyPaths(rootDir) {
+export interface DaisyPaths {
+	docsDir: string;
+	componentsDir: string;
+	guidesDir: string;
+	navigation: string;
+	packageJson: string;
+}
+
+interface Frontmatter {
+	title?: string;
+	desc?: string;
+	source?: string;
+	classnames?: Record<string, unknown>;
+}
+
+export interface ProseSection {
+	kind: "prose";
+	markdown: string;
+}
+
+export interface ExampleSection {
+	kind: "example";
+	title: string;
+	id: string;
+	desc: string;
+	html?: string;
+	jsx?: string;
+}
+
+export type Section = ProseSection | ExampleSection;
+
+export interface Classname {
+	class: string;
+	type: string;
+	desc: string;
+}
+
+export interface ComponentPage {
+	slug: string;
+	title: string;
+	desc: string;
+	source: string | null;
+	classnames: Classname[];
+	sections: Section[];
+}
+
+export interface GuidePage {
+	slug: string;
+	title: string;
+	desc: string;
+	markdown: string;
+}
+
+export interface NavigationItem {
+	name: string;
+	slug: string;
+	badge: string | null;
+}
+
+export interface NavigationGroup {
+	name: string;
+	items: NavigationItem[];
+}
+
+interface NavigationYaml {
+	sidebar?: {
+		components?: {name?: string; items?: {name?: string; href?: string; badge?: string}[]}[];
+	};
+}
+
+export function daisyPaths(rootDir: string): DaisyPaths {
 	const docsDir = join(rootDir, "docs/daisyui/packages/docs/src");
 	return {
 		docsDir,
@@ -16,7 +86,7 @@ export function daisyPaths(rootDir) {
 	};
 }
 
-export function assertSubmodule(paths) {
+export function assertSubmodule(paths: DaisyPaths): void {
 	if (!existsSync(paths.navigation)) {
 		throw new Error(
 			"daisyUI docs not found. Run `git submodule update --init --depth 1 docs/daisyui` first.",
@@ -24,16 +94,17 @@ export function assertSubmodule(paths) {
 	}
 }
 
-function splitFrontmatter(source) {
+function splitFrontmatter(source: string): {data: Frontmatter; body: string} {
 	const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(source);
 	if (!match) {
 		return {data: {}, body: source};
 	}
-	return {data: parseYaml(match[1]) ?? {}, body: source.slice(match[0].length)};
+	const data: Frontmatter | null = parseYaml(match[1] ?? "");
+	return {data: data ?? {}, body: source.slice(match[0].length)};
 }
 
 /** Svelte/mdsvex-only constructs that make no sense outside of the daisyUI SvelteKit app. */
-function stripSvelte(body, themeCount = 35) {
+function stripSvelte(body: string, themeCount = 35) {
 	return body
 		.replace(/<script[\s\S]*?<\/script>/g, "")
 		.replace(/<style[\s\S]*?<\/style>/g, "")
@@ -45,20 +116,20 @@ function stripSvelte(body, themeCount = 35) {
 		.replace(/<([A-Z][A-Za-z]*)\b[^>]*>[\s\S]*?<\/\1>/g, "");
 }
 
-const stripPrefix = code => code.replaceAll("$$", "");
+const stripPrefix = (code: string) => code.replaceAll("$$", "");
 
 /**
  * Splits a component page body into prose chunks and `### ~Title` examples. The live preview of an
  * example is taken from its ```html block (the markup above it is Svelte-specific).
  */
-function parseSections(body) {
-	const sections = [];
+function parseSections(body: string): Section[] {
+	const sections: Section[] = [];
 	const lines = stripSvelte(body).split(/\r?\n/);
-	let prose = [];
-	let example = null;
-	let fence = null;
-	const seen = new Map();
-	const uniqueId = title => {
+	let prose: string[] = [];
+	let example: {title: string; id: string; desc: string[]; html?: string; jsx?: string} | null = null;
+	let fence: {info: string; lang: string | undefined; lines: string[]} | null = null;
+	const seen = new Map<string, number>();
+	const uniqueId = (title: string) => {
 		const id = slugify(title);
 		const count = seen.get(id) ?? 0;
 		seen.set(id, count + 1);
@@ -97,7 +168,7 @@ function parseSections(body) {
 		}
 		const fenceStart = /^```(\S*)/.exec(line);
 		if (fenceStart) {
-			const info = fenceStart[1];
+			const info = fenceStart[1] ?? "";
 			fence = {info, lang: info.split(":")[0], lines: []};
 			continue;
 		}
@@ -105,14 +176,14 @@ function parseSections(body) {
 		if (exampleHeading) {
 			flushExample();
 			flushProse();
-			const title = exampleHeading[1].trim();
+			const title = (exampleHeading[1] ?? "").trim();
 			example = {title, id: uniqueId(title), desc: []};
 			continue;
 		}
 		if (example) {
 			const desc = /^####\s+(.+)$/.exec(line);
 			if (desc) {
-				example.desc.push(desc[1]);
+				example.desc.push(desc[1] ?? "");
 			} else if (/^#{1,3}\s/.test(line)) {
 				flushExample();
 				prose.push(line);
@@ -126,13 +197,13 @@ function parseSections(body) {
 	return sections.filter(s => s.kind === "prose" || s.html !== undefined || s.jsx !== undefined);
 }
 
-function parseClassnames(classnames = {}) {
+function parseClassnames(classnames: Record<string, unknown> = {}): Classname[] {
 	return Object.entries(classnames).flatMap(([type, items]) =>
 		(Array.isArray(items) ? items : []).map(item => ({class: item.class, type, desc: item.desc ?? ""})),
 	);
 }
 
-export function readComponentPages(paths) {
+export function readComponentPages(paths: DaisyPaths): ComponentPage[] {
 	return readdirSync(paths.componentsDir, {withFileTypes: true})
 		.filter(
 			entry => entry.isDirectory() && existsSync(join(paths.componentsDir, entry.name, "+page.md")),
@@ -151,7 +222,7 @@ export function readComponentPages(paths) {
 		});
 }
 
-export function readGuidePage(paths, slug) {
+export function readGuidePage(paths: DaisyPaths, slug: string): GuidePage | null {
 	const file = join(paths.guidesDir, slug, "+page.md");
 	if (!existsSync(file)) {
 		return null;
@@ -170,14 +241,14 @@ export function readGuidePage(paths, slug) {
 }
 
 /** The component groups of the daisyUI sidebar: `[{name, items: [{name, slug, badge}]}]`. */
-export function readComponentNavigation(paths) {
-	const navigation = parseYaml(readFileSync(paths.navigation, "utf8"));
-	const groups = [];
+export function readComponentNavigation(paths: DaisyPaths): NavigationGroup[] {
+	const navigation: NavigationYaml = parseYaml(readFileSync(paths.navigation, "utf8"));
+	const groups: NavigationGroup[] = [];
 	for (const section of navigation.sidebar?.components ?? []) {
 		if (section.name !== "Components") {
 			continue;
 		}
-		let group = null;
+		let group: NavigationGroup | null = null;
 		for (const item of section.items ?? []) {
 			if (!item.name) {
 				continue;
@@ -196,6 +267,6 @@ export function readComponentNavigation(paths) {
 	return groups;
 }
 
-export function readDaisyVersion(paths) {
+export function readDaisyVersion(paths: DaisyPaths): string {
 	return JSON.parse(readFileSync(paths.packageJson, "utf8")).version;
 }

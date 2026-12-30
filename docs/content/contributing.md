@@ -19,7 +19,7 @@ If you cloned without `--recurse-submodules`, fetch the daisyUI docs with
 
 ## How this site is generated
 
-The site lives in `docs/` and uses Vite and Svelte. `scripts/generate-docs.mjs` builds its content from four sources.
+The site lives in `docs/` and uses Vite and Svelte. `scripts/generate-docs.ts` builds its content from four sources.
 `pnpm docs:generate` runs the script, and `docs:dev` and `docs:build` run it for you.
 
 | Source                                                                                     | Used for                                                                                                                                               |
@@ -31,6 +31,13 @@ The site lives in `docs/` and uses Vite and Svelte. `scripts/generate-docs.mjs` 
 
 Git ignores the output in `docs/src/generated`. `docs/juvofy.config.mjs` maps components to daisyUI pages and lists
 the guides.
+
+### Utility docs
+
+Storybook has the API docs for `src/utils/*.ts` under Utils. `scripts/generate-utils-docs.ts` writes them to
+`src/stories/utils` from each export's signature and JSDoc. `pnpm docs:utils` runs the script, and `dev`, `build`
+and `docs:build` run it for you. When you add a utility, give it a JSDoc comment and list it in the
+[Utilities](/docs/utilities/) guide.
 
 ### Updating daisyUI
 

@@ -1,4 +1,4 @@
-// Types and lazy loaders of the data produced by scripts/generate-docs.mjs.
+// Types and lazy loaders of the data produced by scripts/generate-docs.ts.
 import type {Component} from "svelte";
 import site from "../generated/site.json";
 

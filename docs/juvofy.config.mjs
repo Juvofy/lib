@@ -1,4 +1,4 @@
-// Configuration of the documentation generator (scripts/generate-docs.mjs).
+// Configuration of the documentation generator (scripts/generate-docs.ts).
 
 /**
  * Juvofy component -> daisyUI component page (slug of daisyui.com/components/<slug>/).

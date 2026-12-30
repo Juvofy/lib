@@ -3,24 +3,30 @@
 import {Marked, Renderer} from "marked";
 import {createHighlighter} from "shiki";
 
-export const CODE_THEME = "github-dark-default";
+export const codeTheme = "github-dark-default";
 
-const LANGS = ["html", "svelte", "ts", "js", "jsx", "tsx", "css", "bash", "json", "yaml", "diff"];
-const LANG_ALIASES = {typescript: "ts", javascript: "js", sh: "bash", shell: "bash", yml: "yaml"};
+const langs = ["html", "svelte", "ts", "js", "jsx", "tsx", "css", "bash", "json", "yaml", "diff"];
+const langAliases: Record<string, string> = {
+	typescript: "ts",
+	javascript: "js",
+	sh: "bash",
+	shell: "bash",
+	yml: "yaml",
+};
 
-const highlighter = await createHighlighter({themes: [CODE_THEME], langs: LANGS});
+const highlighter = await createHighlighter({themes: [codeTheme], langs});
 
 /** Highlights `code` into a `<pre class="shiki">` string; unknown languages fall back to plain text. */
-export function highlight(code, lang = "text") {
-	const [name] = (lang || "text").split(":");
-	const resolved = LANG_ALIASES[name] ?? name;
+export function highlight(code: string, lang = "text"): string {
+	const [name = ""] = (lang || "text").split(":");
+	const resolved = langAliases[name] ?? name;
 	return highlighter.codeToHtml(code.replace(/\n+$/, ""), {
-		lang: LANGS.includes(resolved) ? resolved : "text",
-		theme: CODE_THEME,
+		lang: langs.includes(resolved) ? resolved : "text",
+		theme: codeTheme,
 	});
 }
 
-export function slugify(text) {
+export function slugify(text: string): string {
 	return text
 		.replace(/<[^>]+>/g, "")
 		.replace(/[ ]/g, "-")
@@ -29,21 +35,37 @@ export function slugify(text) {
 		.trim();
 }
 
-const CALLOUTS = {
+const callouts: Record<string, string> = {
 	INFO: "alert-info",
 	SUCCESS: "alert-success",
 	WARNING: "alert-warning",
 	ERROR: "alert-error",
 };
 
-/**
- * @param {object} options
- * @param {(href: string) => string} [options.rewriteLink] maps daisyUI-relative links to this site
- */
-export function createMarkdown({rewriteLink = href => href} = {}) {
+export interface MarkdownOptions {
+	/** Maps daisyUI-relative links to this site */
+	rewriteLink?: (href: string) => string;
+}
+
+export interface TocEntry {
+	id: string;
+	depth: number;
+	text: string;
+}
+
+export interface RenderedMarkdown {
+	html: string;
+	toc: TocEntry[];
+}
+
+export interface Markdown {
+	render(source: string): RenderedMarkdown;
+}
+
+export function createMarkdown({rewriteLink = href => href}: MarkdownOptions = {}): Markdown {
 	/** Headings (h2/h3) collected while rendering, for the "On this page" table of contents. */
-	let toc = [];
-	let ids = new Set();
+	let toc: TocEntry[] = [];
+	let ids = new Set<string>();
 
 	const marked = new Marked({
 		gfm: true,
@@ -85,12 +107,12 @@ export function createMarkdown({rewriteLink = href => href} = {}) {
 			toc = [];
 			ids = new Set();
 			const html = marked
-				.parse(source)
+				.parse(source, {async: false})
 				// `> :INFO:` blockquotes become daisyUI alerts, like on daisyui.com
 				.replace(
 					/<blockquote>\s*<p>:([A-Z]+):\s*(?:<\/p>\s*)?([\s\S]*?)<\/blockquote>/g,
-					(_, kind, body) =>
-						`<div role="alert" class="alert ${CALLOUTS[kind] ?? "alert-info"} alert-soft not-prose my-4 block text-sm">${body.replace(/^<p>|<\/p>\s*$/g, "")}</div>`,
+					(_, kind: string, body: string) =>
+						`<div role="alert" class="alert ${callouts[kind] ?? "alert-info"} alert-soft not-prose my-4 block text-sm">${body.replace(/^<p>|<\/p>\s*$/g, "")}</div>`,
 				);
 			return {html, toc};
 		},

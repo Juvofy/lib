@@ -20,24 +20,26 @@ import {
 	readComponentPages,
 	readDaisyVersion,
 	readGuidePage,
-} from "./docs/daisyui.mjs";
-import {readComponents, readStories} from "./docs/juvofy.mjs";
-import {createMarkdown, highlight} from "./docs/markdown.mjs";
+} from "./docs/daisyui.ts";
+import type {GuidePage} from "./docs/daisyui.ts";
+import {readComponents, readStories} from "./docs/juvofy.ts";
+import type {JuvofyComponent, StoryFile} from "./docs/juvofy.ts";
+import {createMarkdown, highlight} from "./docs/markdown.ts";
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const outDir = join(rootDir, "docs/src/generated");
 const paths = daisyPaths(rootDir);
 assertSubmodule(paths);
 
-const kebab = text => text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+const kebab = (text: string) => text.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
-function rewriteLink(href) {
+function rewriteLink(href: string) {
 	if (/^(https?:|mailto:|#)/.test(href)) {
 		return href;
 	}
 	const guide = /^\/docs\/([^/#]+)\/?(#.*)?$/.exec(href);
 	if (guide) {
-		return daisyGuides.includes(guide[1])
+		return daisyGuides.includes(guide[1] ?? "")
 			? `/daisyui/${guide[1]}/${guide[2] ?? ""}`
 			: `https://daisyui.com${href}`;
 	}
@@ -48,17 +50,37 @@ const markdown = createMarkdown({rewriteLink});
 // --- Juvofy sources -------------------------------------------------------------------------------
 const daisyPages = readComponentPages(paths);
 const daisySlugs = new Set(daisyPages.map(p => p.slug));
-const components = readComponents(rootDir);
+const pages: Record<string, string | null> = componentPages;
+const extraPagesOf: Record<string, string | string[]> = extraComponentPages;
+const descriptions: Record<string, string> = extraDescriptions;
+
+interface PagedComponent extends JuvofyComponent {
+	page: string | null;
+	extraPages: string[];
+}
+
+interface SearchEntry {
+	title: string;
+	href: string;
+	group: string;
+	keywords: string;
+}
+
+const components: PagedComponent[] = readComponents(rootDir).map(c => ({
+	...c,
+	page: null,
+	extraPages: [],
+}));
 const stories = readStories(rootDir);
 
 /** The story file showcasing a component: titled after it, or else the first one importing it. */
-const storyFileOf = name =>
+const storyFileOf = (name: string) =>
 	stories.find(s => s.title.split("/").at(-1) === name) ??
 	stories.find(s => s.imports.some(i => i.name === name));
 
-function pageOf(component) {
-	if (component.name in componentPages) {
-		return componentPages[component.name];
+function pageOf(component: JuvofyComponent): string | null {
+	if (component.name in pages) {
+		return pages[component.name] ?? null;
 	}
 	if (daisySlugs.has(kebab(component.name))) {
 		return kebab(component.name);
@@ -68,17 +90,20 @@ function pageOf(component) {
 	return owner ? pageOf(owner) : null;
 }
 
-const onPage = (component, slug) => component.page === slug || component.extraPages.includes(slug);
+const onPage = (component: PagedComponent, slug: string) =>
+	component.page === slug || component.extraPages.includes(slug);
 
 for (const component of components) {
 	component.page = pageOf(component);
-	component.extraPages = [].concat(extraComponentPages[component.name] ?? []);
+	component.extraPages = ([] as string[]).concat(extraPagesOf[component.name] ?? []);
 }
 
-function juvofySection(pageComponents) {
-	const files = [...new Set(pageComponents.map(c => storyFileOf(c.name)).filter(Boolean))].filter(file =>
-		pageComponents.some(c => file.title.split("/").at(-1) === c.name),
-	);
+function juvofySection(pageComponents: JuvofyComponent[]) {
+	const files = [
+		...new Set(
+			pageComponents.map(c => storyFileOf(c.name)).filter((f): f is StoryFile => f !== undefined),
+		),
+	].filter(file => pageComponents.some(c => file.title.split("/").at(-1) === c.name));
 	return {
 		components: pageComponents.map(c => ({
 			name: c.name,
@@ -87,7 +112,7 @@ function juvofySection(pageComponents) {
 			path: c.path,
 			importHtml: highlight(`import ${c.name} from "${c.importPath}";`, "ts"),
 			apiHtml: c.api ? highlight(c.api, "ts") : null,
-			storybookPath: storyFileOf(c.name) ? `/docs/${storyFileOf(c.name).storybookId}--docs` : null,
+			storybookPath: storyFileOf(c.name) ? `/docs/${storyFileOf(c.name)?.storybookId}--docs` : null,
 		})),
 		examples: files.flatMap(file =>
 			file.stories.map(story => ({
@@ -104,7 +129,7 @@ function juvofySection(pageComponents) {
 }
 
 /** Annotates each daisyUI class with the Juvofy prop (or component) producing it. */
-function juvofyForClass(cls, type, pageComponents) {
+function juvofyForClass(cls: string, type: string, pageComponents: JuvofyComponent[]) {
 	for (const c of pageComponents) {
 		const hit = c.mapping[cls];
 		if (hit) {
@@ -123,13 +148,13 @@ function juvofyForClass(cls, type, pageComponents) {
 
 // --- Output ---------------------------------------------------------------------------------------
 rmSync(outDir, {recursive: true, force: true});
-const write = (file, data) => {
+const write = (file: string, data: unknown) => {
 	const target = join(outDir, file);
 	mkdirSync(dirname(target), {recursive: true});
 	writeFileSync(target, typeof data === "string" ? data : JSON.stringify(data));
 };
 
-const search = [];
+const search: SearchEntry[] = [];
 
 for (const page of daisyPages) {
 	const pageComponents = components.filter(c => onPage(c, page.slug));
@@ -168,7 +193,7 @@ for (const page of daisyPages) {
 	});
 }
 
-const extraPages = [];
+const extraPages: {name: string; slug: string}[] = [];
 for (const component of components.filter(c => c.page === null)) {
 	const owner = storyFileOf(component.name)?.title.split("/").at(-1);
 	if (owner && owner !== component.name && components.some(c => c.name === owner && c.page === null)) {
@@ -189,7 +214,7 @@ for (const component of components.filter(c => c.page === null)) {
 		kind: "component",
 		slug,
 		title: component.name,
-		desc: markdown.render(extraDescriptions[component.name] ?? "").html.replace(/^<p>|<\/p>\s*$/g, ""),
+		desc: markdown.render(descriptions[component.name] ?? "").html.replace(/^<p>|<\/p>\s*$/g, ""),
 		source: null,
 		daisyUrl: null,
 		classnames: [],
@@ -218,7 +243,9 @@ for (const guide of guides) {
 	search.push({title: guide.title, href: `/docs/${guide.slug}/`, group: "Docs", keywords: ""});
 }
 
-const importedGuides = daisyGuides.map(slug => readGuidePage(paths, slug)).filter(Boolean);
+const importedGuides = daisyGuides
+	.map(slug => readGuidePage(paths, slug))
+	.filter((g): g is GuidePage => g !== null);
 for (const guide of importedGuides) {
 	const {html, toc} = markdown.render(guide.markdown);
 	write(`pages/daisyui/${guide.slug}.json`, {
