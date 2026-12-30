@@ -72,8 +72,8 @@
 
 <div {...props} class={[customClass, "grid auto-cols-max grid-flow-col gap-5 text-center"]}>
 	{#each countdownUnits as unit (unit)}
-		{@const value = difference[unit]}
-		{@const parts = formatters[unit].formatToParts(value)}
+		{const value = $derived(difference[unit])}
+		{const parts = $derived(formatters[unit].formatToParts(value))}
 		<div class={[variantClass, "rounded-box flex flex-col", {"p-2": variant}]}>
 			<CountdownDigit {value} digits={2} class="text-5xl" />
 			<span class="text-sm">

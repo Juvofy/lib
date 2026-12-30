@@ -95,12 +95,16 @@
 		{/snippet}
 		{#snippet content()}
 			{#each options as opt (opt)}
-				{@const match = search ? opt.matchAll(regex("gi", {escape: search})).toArray() : []}
-				{@const parts = match.map(({0: match, index}, i, {[i - 1]: prev, length}) => ({
-					match,
-					before: opt.slice(prev ? prev.index + prev[0].length : 0, index),
-					after: i + 1 === length ? opt.slice(index + match.length, opt.length) : "",
-				}))}
+				{const match = $derived(
+					search ? opt.matchAll(regex("gi", {escape: search})).toArray() : [],
+				)}
+				{const parts = $derived(
+					match.map(({0: match, index}, i, {[i - 1]: prev, length}) => ({
+						match,
+						before: opt.slice(prev ? prev.index + prev[0].length : 0, index),
+						after: i + 1 === length ? opt.slice(index + match.length, opt.length) : "",
+					})),
+				)}
 				{#if !search || match.length > 0}
 					<li class="peer">
 						<button

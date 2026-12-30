@@ -43,6 +43,7 @@ const CALLOUTS = {
 export function createMarkdown({rewriteLink = href => href} = {}) {
 	/** Headings (h2/h3) collected while rendering, for the "On this page" table of contents. */
 	let toc = [];
+	let ids = new Set();
 
 	const marked = new Marked({
 		gfm: true,
@@ -59,8 +60,15 @@ export function createMarkdown({rewriteLink = href => href} = {}) {
 				const titleAttr = title ? ` title="${title}"` : "";
 				return `<a href="${target}"${titleAttr}${attrs}>${this.parser.parseInline(tokens)}</a>`;
 			},
-			heading({tokens, depth, text}) {
-				const id = slugify(text);
+			heading({tokens, depth}) {
+				// Plain text drops link syntax, e.g. changelog headings `## [0.0.1] - 2026-12-30`
+				const text = this.parser.parseInline(tokens, this.parser.textRenderer);
+				let id = slugify(text);
+				// Repeated headings (e.g. "Changed" under every release) get GitHub-style suffixes
+				for (let n = 1; ids.has(id); n++) {
+					id = `${slugify(text)}-${n}`;
+				}
+				ids.add(id);
 				if (depth === 2 || depth === 3) {
 					toc.push({id, depth, text: text.replace(/<[^>]+>|`/g, "")});
 				}
@@ -75,6 +83,7 @@ export function createMarkdown({rewriteLink = href => href} = {}) {
 	return {
 		render(source) {
 			toc = [];
+			ids = new Set();
 			const html = marked
 				.parse(source)
 				// `> :INFO:` blockquotes become daisyUI alerts, like on daisyui.com

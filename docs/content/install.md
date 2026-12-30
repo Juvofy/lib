@@ -1,13 +1,14 @@
 # Install
 
-Juvofy Lib needs Svelte 5, Vite, and Tailwind CSS 4. The library includes daisyUI.
+Juvofy Lib needs Svelte 5, Vite, Tailwind CSS 4, and daisyUI 5.6 or newer. Tailwind CSS and daisyUI are peer
+dependencies, so your app installs them and picks their versions.
 
 ## 1. Install the package
 
-Install the package from [npm](https://www.npmjs.com/package/@juvofy/lib):
+Install the package and its peer dependencies from [npm](https://www.npmjs.com/package/@juvofy/lib):
 
 ```bash
-pnpm add @juvofy/lib
+pnpm add @juvofy/lib daisyui tailwindcss
 ```
 
 To use the latest unreleased code, install from GitHub instead (`pnpm add github:Juvofy/lib`). A Git

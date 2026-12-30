@@ -205,7 +205,7 @@ for (const component of components.filter(c => c.page === null)) {
 }
 
 for (const guide of guides) {
-	const file = join(rootDir, "docs/content", `${guide.slug}.md`);
+	const file = join(rootDir, guide.file ?? `docs/content/${guide.slug}.md`);
 	const source = existsSync(file) ? readFileSync(file, "utf8") : `# ${guide.title}\n`;
 	const {html, toc} = markdown.render(source.replace(/^# .*\n/, ""));
 	write(`pages/docs/${guide.slug}.json`, {

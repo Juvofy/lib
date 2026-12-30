@@ -138,7 +138,7 @@
 					</ul>
 				</details>
 			{:else}
-				{@const Icon = getIconForFile(item.name)}
+				{const Icon = $derived(getIconForFile(item.name))}
 				<button onclick={item.onclick} type="button">
 					<Icon class="size-4 fill-current" />
 					{item.name}

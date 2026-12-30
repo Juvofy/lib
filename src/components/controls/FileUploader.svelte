@@ -147,7 +147,7 @@
 	{#if files.length}
 		<ul class="flex flex-col gap-2">
 			{#each files as file (file)}
-				{@const extension = getExtension(file.name)}
+				{const extension = $derived(getExtension(file.name))}
 				<li class="bg-base-200 rounded-box flex items-center gap-3 p-2 pr-3">
 					{#if file.type.startsWith("image/")}
 						<img
@@ -160,7 +160,7 @@
 							}}
 						/>
 					{:else}
-						{@const Icon = getIconForFile(file.name)}
+						{const Icon = $derived(getIconForFile(file.name))}
 						<span
 							class={[
 								"rounded-field flex size-12 shrink-0 flex-col items-center justify-center gap-0.5 bg-linear-to-br",

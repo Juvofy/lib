@@ -179,7 +179,7 @@
 				<textarea class="textarea w-full" {...options.inputOptions} bind:value={options.value}
 				></textarea>
 			{:else if isInputType(options, "checkbox", "toggle", "radio")}
-				{@const rest: HTMLInputAttributes = {class: options.type, name: id}}
+				{const rest: HTMLInputAttributes = $derived({class: options.type, name: id})}
 				<div class="flex flex-col gap-2">
 					{#each Object.entries(options.inputOptions ?? {}) as [value, label], i (value + label)}
 						<label class="flex gap-2">
@@ -205,7 +205,7 @@
 					bind:value={() => options!.value, v => (options!.value = Number(v))}
 				/>
 			{:else if isInputType(options, "tel", "email", "search", "text", "password")}
-				{@const {pattern, ...props} = options.inputOptions ?? {}}
+				{const {pattern, ...props} = $derived(options.inputOptions ?? {})}
 				<input
 					{...props}
 					class="input w-full"

@@ -26,10 +26,10 @@ Add this to your global CSS file (for example, `app.css`):
 
 ## Installation
 
-Install the package from [npm](https://www.npmjs.com/package/@juvofy/lib):
+Install the package from [npm](https://www.npmjs.com/package/@juvofy/lib) together with its peer dependencies, daisyUI (5.6 or newer) and Tailwind CSS 4:
 
 ```bash
-pnpm add @juvofy/lib
+pnpm add @juvofy/lib daisyui tailwindcss
 ```
 
 To use the latest unreleased code, install from GitHub instead (`pnpm add github:Juvofy/lib`). A Git install has no prebuilt `dist` folder, so pnpm runs the `prepare` script (`svelte-package`) to generate it.

@@ -19,7 +19,7 @@
 		.flatMap(g => g.items)
 		.filter(i => i.href.startsWith("/components/")).length;
 	let progress = $state(70);
-	const install = "pnpm add @juvofy/lib";
+	const install = "pnpm add @juvofy/lib daisyui tailwindcss";
 
 	const features = [
 		{
@@ -120,7 +120,7 @@
 
 <Footer centered class="bg-base-200 p-10 text-sm">
 	<p>
-		Juvofy Lib {siteData.version}, MIT licensed. Built on
+		Juvofy Lib <Link href={href("/docs/changelog/")}>{siteData.version}</Link>, MIT licensed. Built on
 		<Link href="https://daisyui.com">daisyUI</Link>; the component pages are generated from the daisyUI
 		docs.
 	</p>

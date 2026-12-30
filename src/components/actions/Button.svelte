@@ -71,7 +71,7 @@
 		{@render children()}
 	</GenericElement>
 {:else if props.type === "link"}
-	{@const {type: _, ...anchorProps} = props}
+	{const {type: _, ...anchorProps} = $derived(props)}
 	<a {...anchorProps} class={classes}>
 		{@render children()}
 	</a>

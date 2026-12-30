@@ -54,7 +54,7 @@ export const extraDescriptions = {
 	Svg: "Inlined, de-duplicated SVG icon, produced by the `?icon` import query.",
 };
 
-/** Hand-written Juvofy guides in docs/content/<slug>.md, in sidebar order. */
+/** Hand-written Juvofy guides in docs/content/<slug>.md (or `file`, relative to the repo root), in sidebar order. */
 export const guides = [
 	{slug: "intro", title: "Introduction"},
 	{slug: "install", title: "Install"},
@@ -64,6 +64,7 @@ export const guides = [
 	{slug: "vite-plugins", title: "Vite plugins"},
 	{slug: "utilities", title: "Utilities"},
 	{slug: "contributing", title: "Contributing & docs"},
+	{slug: "changelog", title: "Changelog", file: "CHANGELOG.md"},
 ];
 
 /** daisyUI guides imported from the submodule (daisyui.com/docs/<slug>/), in sidebar order. */

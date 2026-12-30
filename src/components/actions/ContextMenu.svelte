@@ -103,7 +103,7 @@
 		]}
 	>
 		{#each submenuItems.values() as submenu (submenu)}
-			{@const [item, button] = submenu}
+			{const [item, button] = $derived(submenu)}
 			<form
 				method="dialog"
 				class="bg-base-200 rounded-box h-fit"
